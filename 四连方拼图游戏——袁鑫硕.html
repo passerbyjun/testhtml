@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>四连方拼图乐园 - 双人竞技</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            font-family: 'Segoe UI', 'Comic Neue', 'Chalkboard SE', 'Poppins', sans-serif;
+            background: linear-gradient(145deg, #1e5a8a 0%, #0e3b5a 100%);
+            margin: 0;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .game-container {
+            max-width: 1400px;
+            width: 100%;
+            background: rgba(255,248,225,0.95);
+            border-radius: 60px 60px 50px 50px;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.3), inset 0 1px 4px rgba(255,255,200,0.8);
+            padding: 20px 25px 30px;
+            transition: all 0.3s ease;
+        }
+        .game-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .game-title {
+            font-size: 2.2rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #ffd966, #ffb347);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            letter-spacing: 2px;
+        }
+        .level-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .level-btn {
+            background: #f4a261;
+            border: none;
+            font-size: 1.3rem;
+            font-weight: bold;
+            padding: 8px 28px;
+            border-radius: 40px;
+            cursor: pointer;
+            color: white;
+            box-shadow: 0 4px 0 #b45f2b;
+            transition: 0.1s linear;
+        }
+        .level-btn.active {
+            background: #2a9d8f;
+            box-shadow: 0 4px 0 #1e6f64;
+            transform: scale(0.98);
+        }
+        .level-btn.locked {
+            background: #aaa;
+            box-shadow: 0 4px 0 #6f6f6f;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        .sound-toggle {
+            background: #e9c46a;
+            border: none;
+            border-radius: 40px;
+            padding: 6px 18px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-left: auto;
+        }
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+        .level-panel {
+            display: none;
+            animation: fadeSlide 0.4s ease;
+        }
+        .level-panel.active-panel {
+            display: block;
+        }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(15px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 20px 0 10px;
+            justify-content: center;
+        }
+        .game-btn {
+            background: #6c757d;
+            border: none;
+            color: white;
+            font-weight: bold;
+            padding: 8px 16px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.1s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .game-btn.primary {
+            background: #2a9d8f;
+        }
+        .game-btn.warning {
+            background: #e76f51;
+        }
+
+        /* 第一关布局 */
+        .level1-layout {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 40px;
+            align-items: flex-start;
+        }
+        .puzzle-grid {
+            flex: 0 0 auto;
+            background: #fef0cf;
+            border-radius: 28px;
+            padding: 15px;
+            box-shadow: inset 0 0 0 3px #ffdd99, 0 8px 20px rgba(0,0,0,0.1);
+        }
+        .grid-container {
+            display: flex;
+            justify-content: center;
+        }
+        .grid-canvas {
+            background-color: #f8e6c3;
+            display: grid;
+            gap: 2px;
+            background: #d9b38c;
+            border: 3px solid #bc9a6c;
+            border-radius: 12px;
+        }
+        .cell {
+            background-color: #fffaec;
+            transition: 0.05s linear;
+            cursor: pointer;
+        }
+        .cell.filled {
+            background-color: #4c9f70;
+            box-shadow: inset 0 0 0 1px #f3b33d;
+        }
+        .unlock-icons {
+            flex: 0 0 auto;
+            min-width: 280px;
+            background: transparent;
+            border-radius: 40px;
+            padding: 10px;
+            text-align: center;
+        }
+        .icon-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: #ffd966;
+            display: inline-block;
+            padding: 6px 18px;
+            border-radius: 40px;
+            margin-bottom: 18px;
+        }
+        .shape-gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            justify-items: center;
+            align-items: center;
+        }
+        .shape-card {
+            background: #fff6e8;
+            border-radius: 20px;
+            padding: 8px;
+            width: 100%;
+            max-width: 130px;
+            text-align: center;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            border: 2px solid #ffe1aa;
+        }
+        .shape-card canvas {
+            width: 70px;
+            height: 70px;
+            display: block;
+            margin: 0 auto;
+            background: #fef2df;
+            border-radius: 16px;
+        }
+        .shape-card span {
+            display: block;
+            margin-top: 6px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            color: #bc6c25;
+        }
+        /* 第二关样式 */
+        .tetro-shelf {
+            background: transparent;
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+            padding: 10px;
+        }
+        .tetro-piece {
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.1s;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            padding: 5px;
+            border-radius: 20px;
+            background: rgba(255,250,210,0.5);
+        }
+        .tetro-piece.selected {
+            filter: drop-shadow(0 0 10px gold);
+            transform: scale(1.02);
+            background: rgba(255,235,190,0.8);
+        }
+        .tetro-piece canvas {
+            display: block;
+            border-radius: 16px;
+        }
+        .grid-area {
+            display: flex;
+            justify-content: center;
+            margin-top: 10px;
+            overflow-x: auto;
+        }
+        .size-control {
+            margin: 15px 0;
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        /* 第三关样式 - 增加删除按钮 */
+        .dual-arena {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 40px;
+            margin: 20px 0;
+        }
+        .player-panel {
+            flex: 1;
+            min-width: 280px;
+            background: rgba(255,248,220,0.7);
+            border-radius: 48px;
+            padding: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        .player-panel h3 {
+            text-align: center;
+            font-size: 1.6rem;
+            margin: 0 0 10px 0;
+            padding: 8px;
+            border-radius: 40px;
+        }
+        .player-left h3 { background: #4b8bb4; color: white; }
+        .player-right h3 { background: #d96c6c; color: white; }
+        .grid-wrapper {
+            display: flex;
+            justify-content: center;
+            margin: 15px 0;
+        }
+        .player-grid-canvas {
+            background: #fae6c3;
+            border-radius: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        .current-piece-area {
+            background: #fff2df;
+            border-radius: 28px;
+            padding: 12px;
+            text-align: center;
+            margin: 12px 0;
+        }
+        .piece-controls {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+        .selector-area {
+            background: #ffe9c7;
+            border-radius: 28px;
+            padding: 12px;
+            margin-top: 12px;
+        }
+        .selector-title {
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        .piece-selector-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+        }
+        .mini-piece {
+            background: #ffe1aa;
+            cursor: pointer;
+            border-radius: 20px;
+            padding: 6px;
+            transition: 0.1s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        .mini-piece.selected-piece {
+            background: gold;
+            transform: scale(1.02);
+        }
+        .win-message {
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 40px;
+            background: #ffd966;
+        }
+        .toast-msg {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: #ffd966;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: bold;
+            z-index: 999;
+        }
+        canvas { border-radius: 20px; }
+        .firework-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+        }
+        @media (max-width: 800px) {
+            .level1-layout { gap: 20px; }
+            .shape-gallery-grid { gap: 8px; }
+            .shape-card { max-width: 110px; }
+            .shape-card canvas { width: 60px; height: 60px; }
+            .dual-arena { flex-direction: column; align-items: center; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container" id="gameApp">
+    <div class="game-header">
+        <div class="header-row">
+            <div class="game-title">四连方拼图游戏</div>
+            <button class="sound-toggle" id="soundToggle">🔊 音效开</button>
+        </div>
+        <div class="level-buttons" id="levelSelectors">
+            <button data-level="1" class="level-btn active">第一关 · 认识四连方</button>
+            <button data-level="2" class="level-btn locked" disabled>第二关 · 自由拼组</button>
+            <button data-level="3" class="level-btn locked" disabled>第三关 · 双人竞技</button>
+        </div>
+    </div>
+
+    <!-- 第1关面板 -->
+    <div id="level1Panel" class="level-panel active-panel">
+        <div class="level1-layout">
+            <div class="puzzle-grid">
+                <div style="text-align:center; font-weight:bold; margin-bottom:10px;">⭐ 点击格子拼出四连方 (最多4个方块) ⭐</div>
+                <div class="grid-container">
+                    <div id="level1Grid" class="grid-canvas" style="display: grid; grid-template-columns: repeat(6, 45px); grid-template-rows: repeat(6, 45px);"></div>
+                </div>
+                <div class="action-bar" style="margin-top:15px;"><button id="l1ResetBtn" class="game-btn">🗑️ 清空重来</button></div>
+            </div>
+            <div class="unlock-icons">
+                <div class="icon-title">🏆 四连方图鉴 (拼出即解锁)</div>
+                <div id="shapeGallery" class="shape-gallery-grid"></div>
+                <div id="level1Hint" style="margin-top:18px; background:#e9c46a; border-radius:40px; padding:6px; text-align:center; font-size:0.85rem; color:#5e3a1c;">✨ 拼出一字型、田字型、L型、T型、Z型任意旋转/镜像均可解锁 ✨</div>
+            </div>
+        </div>
+        <div class="action-bar"><button id="checkL1Btn" class="game-btn primary">🔍 检查当前形状</button></div>
+    </div>
+
+    <!-- 第2关面板 -->
+    <div id="level2Panel" class="level-panel">
+        <div class="tetro-shelf" id="tetroShelf"></div>
+        <div class="action-bar">
+            <button id="rotateBtn" class="game-btn">🔄 旋转 (顺时针90°)</button>
+            <button id="flipBtn" class="game-btn">🪞 翻转 (左右)</button>
+            <button id="deleteLastBtn" class="game-btn">❌ 删除上一个</button>
+            <button id="clearAllBtn" class="game-btn">💧 清空全部</button>
+            <button id="checkFullBtn" class="game-btn primary">✅ 检查密铺</button>
+        </div>
+        <div class="size-control">
+            <span>📏 网格大小: 宽 <input type="number" id="gridWidth" min="1" max="10" value="5" style="width:60px;"> 高 <input type="number" id="gridHeight" min="1" max="10" value="4" style="width:60px;"></span>
+            <button id="setGridSizeBtn" class="game-btn">设置网格</button>
+            <button id="randomGridBtn" class="game-btn">🎲 随机(4的倍数)</button>
+        </div>
+        <div class="grid-area">
+            <canvas id="level2Canvas" width="400" height="320" style="width:100%; max-width:600px; background:#e6d5b8; border-radius:20px;"></canvas>
+        </div>
+        <div id="overlapMsg" style="color:#d62828; font-weight:bold; text-align:center;"></div>
+    </div>
+
+    <!-- 第3关面板 - 双人独立操作区，增加“删除上一个”按钮 -->
+    <div id="level3Panel" class="level-panel">
+        <div class="dual-arena">
+            <!-- 蓝方区域 -->
+            <div class="player-panel player-left" id="playerLeftPanel">
+                <h3>🧑‍🎓 蓝方小将</h3>
+                <div class="grid-wrapper">
+                    <canvas id="leftGridCanvas" class="player-grid-canvas" width="250" height="200"></canvas>
+                </div>
+                <div class="current-piece-area">
+                    <p>🎨 当前选中模块</p>
+                    <canvas id="leftCurrentShapeCanvas" width="100" height="100" style="background:#fff0cf; border-radius:20px; margin:0 auto; display:block;"></canvas>
+                    <div class="piece-controls">
+                        <button class="game-btn left-rotate">🔄 旋转</button>
+                        <button class="game-btn left-flip">🪞 翻转</button>
+                        <button class="game-btn left-delete-last">❌ 删除上一个</button>
+                    </div>
+                </div>
+                <div class="selector-area">
+                    <div class="selector-title">📦 选择四连方</div>
+                    <div id="leftShapeSelector" class="piece-selector-row"></div>
+                </div>
+            </div>
+            <!-- 红方区域 -->
+            <div class="player-panel player-right" id="playerRightPanel">
+                <h3>👩‍🎓 红方小将</h3>
+                <div class="grid-wrapper">
+                    <canvas id="rightGridCanvas" class="player-grid-canvas" width="250" height="200"></canvas>
+                </div>
+                <div class="current-piece-area">
+                    <p>🎨 当前选中模块</p>
+                    <canvas id="rightCurrentShapeCanvas" width="100" height="100" style="background:#fff0cf; border-radius:20px; margin:0 auto; display:block;"></canvas>
+                    <div class="piece-controls">
+                        <button class="game-btn right-rotate">🔄 旋转</button>
+                        <button class="game-btn right-flip">🪞 翻转</button>
+                        <button class="game-btn right-delete-last">❌ 删除上一个</button>
+                    </div>
+                </div>
+                <div class="selector-area">
+                    <div class="selector-title">📦 选择四连方</div>
+                    <div id="rightShapeSelector" class="piece-selector-row"></div>
+                </div>
+            </div>
+        </div>
+        <div id="l3WinMsg" class="win-message"></div>
+    </div>
+    <div id="globalToast" class="toast-msg" style="display:none;"></div>
+</div>
+
+<script>
+(function(){
+    // ----------------------------- 全局设置 -------------------------
+    let currentLevel = 1;
+    let unlockedLevel = 1;
+    let soundEnabled = true;
+    let clearGridTimeout = null;
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playBeep(type = 'click') {
+        if(!soundEnabled) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'sine';
+        let freq = type === 'error' ? 440 : 880;
+        if(type === 'success') freq = 1318.52;
+        osc.frequency.value = freq;
+        gain.gain.value = 0.2;
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.3);
+        osc.stop(audioCtx.currentTime + 0.2);
+    }
+    function showToast(msg, isError=false) {
+        const toast = document.getElementById('globalToast');
+        toast.textContent = msg;
+        toast.style.display = 'block';
+        toast.style.background = isError ? '#c33' : '#2a9d8f';
+        toast.style.color = 'white';
+        setTimeout(()=> toast.style.display='none', 1800);
+        if(isError) playBeep('error'); else playBeep('click');
+    }
+    function fireworksEffect() {
+        playBeep('success');
+        const colors = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4e93', '#ff9f1c'];
+        for(let i=0;i<60;i++) {
+            setTimeout(() => {
+                const particle = document.createElement('div');
+                particle.className = 'firework-particle';
+                particle.innerHTML = '✨';
+                particle.style.position = 'fixed';
+                particle.style.left = Math.random() * window.innerWidth + 'px';
+                particle.style.top = Math.random() * window.innerHeight + 'px';
+                particle.style.fontSize = (Math.random() * 24 + 18) + 'px';
+                particle.style.color = colors[Math.floor(Math.random() * colors.length)];
+                particle.style.opacity = '0.9';
+                particle.style.transition = 'all 0.8s ease-out';
+                document.body.appendChild(particle);
+                setTimeout(() => { particle.style.opacity = '0'; particle.style.transform = 'scale(2)'; setTimeout(() => particle.remove(), 800); }, 10);
+            }, i * 25);
+        }
+        for(let i=0;i<30;i++) {
+            setTimeout(() => {
+                const conf = document.createElement('div');
+                conf.className = 'firework-particle';
+                conf.innerHTML = '🎉';
+                conf.style.position = 'fixed';
+                conf.style.left = Math.random() * window.innerWidth + 'px';
+                conf.style.top = Math.random() * window.innerHeight + 'px';
+                conf.style.fontSize = (Math.random() * 20 + 16) + 'px';
+                document.body.appendChild(conf);
+                setTimeout(() => { conf.style.opacity = '0'; conf.style.transform = 'translateY(-50px)'; setTimeout(() => conf.remove(), 600); }, 20);
+            }, i * 50);
+        }
+    }
+    function unlockLevel(level) {
+        if(level === 2 && unlockedLevel < 2) {
+            unlockedLevel = 2;
+            const level2Btn = document.querySelector('[data-level="2"]');
+            level2Btn.classList.remove('locked');
+            level2Btn.disabled = false;
+            fireworksEffect();
+            setTimeout(() => showToast('🎉 恭喜进入第二关！🎉', false), 300);
+        } else if(level === 3 && unlockedLevel < 3) {
+            unlockedLevel = 3;
+            document.querySelector('[data-level="3"]').classList.remove('locked');
+            document.querySelector('[data-level="3"]').disabled = false;
+            showToast('🏆 密铺大师！第三关开启竞技！', false);
+            playBeep('success');
+        }
+    }
+
+    // ----------------- 第一关核心 (保留完整) -----------------
+    const BASE_SHAPES = {
+        '一字型': [[0,0],[1,0],[2,0],[3,0]],
+        '田字型': [[0,0],[1,0],[0,1],[1,1]],
+        'L型':   [[0,0],[1,0],[2,0],[2,1]],
+        'T型':   [[0,1],[1,0],[1,1],[2,1]],
+        'Z型':   [[0,1],[1,0],[1,1],[2,0]]
+    };
+    const chineseToKey = {'一字型':'I','田字型':'O','L型':'L','T型':'T','Z型':'Z'};
+    const shapeColors = { I: '#4c9f70', O: '#e9c46a', L: '#e76f51', T: '#2a9d8f', Z: '#9c89b8' };
+    const shapeChineseNames = { I:'一字型', O:'田字型', L:'L型', T:'T型', Z:'Z型' };
+    
+    function normalizeShape(shape) { let minRow=Math.min(...shape.map(p=>p[0])), minCol=Math.min(...shape.map(p=>p[1])); return shape.map(p=>[p[0]-minRow, p[1]-minCol]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]); }
+    function rotateShape90(shape) { let maxCol=Math.max(...shape.map(p=>p[1])); return shape.map(p=>[p[1], maxCol-p[0]]); }
+    function mirrorShape(shape) { let maxCol=Math.max(...shape.map(p=>p[1])); return shape.map(p=>[p[0], maxCol-p[1]]); }
+    function getAllVariants(baseShape) { let variants=new Set(); let current=baseShape.map(p=>[...p]); for(let mir=0;mir<2;mir++) { let shape=current.map(p=>[...p]); for(let rot=0;rot<4;rot++) { variants.add(JSON.stringify(normalizeShape(shape))); shape=rotateShape90(shape); } current=mirrorShape(current); } return Array.from(variants).map(v=>JSON.parse(v)); }
+    const shapeVariantsMap = new Map();
+    for(let [chName, base] of Object.entries(BASE_SHAPES)) shapeVariantsMap.set(chName, getAllVariants(base));
+    function identifyShapeType(userShape) { if(!userShape || userShape.length!==4) return null; let normUser=normalizeShape(userShape), userKey=JSON.stringify(normUser); for(let [typeName, variants] of shapeVariantsMap.entries()) for(let variant of variants) if(JSON.stringify(variant)===userKey) return typeName; return null; }
+    function isConnected(cells, rows=6, cols=6) { if(cells.length!==4) return false; let visited=new Set(), queue=[cells[0]]; visited.add(cells[0]); while(queue.length){ let idx=queue.shift(); let r=Math.floor(idx/cols), c=idx%cols; [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(([nr,nc])=>{ if(nr>=0&&nr<rows&&nc>=0&&nc<cols){ let nIdx=nr*cols+nc; if(cells.includes(nIdx)&&!visited.has(nIdx)){ visited.add(nIdx); queue.push(nIdx); } } }); } return visited.size===4; }
+    
+    let l1Cells=Array(36).fill(false);
+    const l1GridDiv=document.getElementById('level1Grid');
+    const shapeGalleryDiv=document.getElementById('shapeGallery');
+    let unlockedShapes=new Set();
+    
+    function drawShapeOnCanvas(canvas, shape, color, size=70) {
+        const ctx=canvas.getContext('2d');
+        if(!shape||shape.length===0) return;
+        canvas.width=size; canvas.height=size;
+        ctx.clearRect(0,0,size,size);
+        let rows=shape.map(p=>p[0]), cols=shape.map(p=>p[1]);
+        let minR=Math.min(...rows), minC=Math.min(...cols), maxR=Math.max(...rows), maxC=Math.max(...cols);
+        let shapeW=maxC-minC+1, shapeH=maxR-minR+1;
+        let cellW=Math.min((size*0.7)/Math.max(shapeW,shapeH), size/4), cellH=cellW;
+        let startX=(size-shapeW*cellW)/2, startY=(size-shapeH*cellH)/2;
+        shape.forEach(([r,c])=>{ ctx.fillStyle=color; ctx.fillRect(startX+(c-minC)*cellW, startY+(r-minR)*cellH, cellW-1, cellH-1); });
+    }
+    
+    function addShapeToGallery(shapeChineseName) {
+        if(document.querySelector(`.shape-card[data-name="${shapeChineseName}"]`)) return;
+        const key=chineseToKey[shapeChineseName];
+        const baseShape=BASE_SHAPES[shapeChineseName];
+        const color=shapeColors[key];
+        const card=document.createElement('div');
+        card.className='shape-card';
+        card.setAttribute('data-name',shapeChineseName);
+        const canvas=document.createElement('canvas');
+        drawShapeOnCanvas(canvas, baseShape, color, 70);
+        const nameSpan=document.createElement('span');
+        nameSpan.innerText=shapeChineseName;
+        card.appendChild(canvas); card.appendChild(nameSpan);
+        shapeGalleryDiv.appendChild(card);
+    }
+    
+    function clearGridL1() { if(clearGridTimeout) clearTimeout(clearGridTimeout); l1Cells.fill(false); renderL1Grid(); }
+    function scheduleClearGrid() { if(clearGridTimeout) clearTimeout(clearGridTimeout); clearGridTimeout=setTimeout(()=>{ clearGridL1(); showToast('✨ 网格已自动清空，继续挑战下一个四连方！',false); },5000); }
+    function rebuildGallery() { shapeGalleryDiv.innerHTML=''; ['一字型','田字型','L型','T型','Z型'].forEach(name=>{ if(unlockedShapes.has(name)) addShapeToGallery(name); }); }
+    
+    function renderL1Grid() {
+        l1GridDiv.innerHTML='';
+        for(let i=0;i<36;i++){
+            let cell=document.createElement('div');
+            cell.className='cell'+(l1Cells[i]?' filled':'');
+            cell.dataset.index=i;
+            cell.addEventListener('click',()=>{
+                if(clearGridTimeout) clearTimeout(clearGridTimeout);
+                let count=l1Cells.filter(v=>v===true).length;
+                if(!l1Cells[i] && count>=4){ showToast('超过四个方块！不能继续添加',true); return; }
+                l1Cells[i]=!l1Cells[i];
+                renderL1Grid();
+                evaluateCurrentShape();
+            });
+            l1GridDiv.appendChild(cell);
+        }
+    }
+    
+    function getCurrentShapeType() {
+        let filled=l1Cells.map((v,idx)=>v?idx:-1).filter(v=>v!==-1);
+        if(filled.length!==4) return null;
+        if(!isConnected(filled,6,6)) return null;
+        let rows=filled.map(idx=>Math.floor(idx/6)), cols=filled.map(idx=>idx%6);
+        let minR=Math.min(...rows), minC=Math.min(...cols);
+        let relative=filled.map(idx=>[Math.floor(idx/6)-minR, idx%6-minC]);
+        return identifyShapeType(relative);
+    }
+    
+    function evaluateCurrentShape() {
+        let filledCount=l1Cells.filter(v=>v).length;
+        if(filledCount!==4) return;
+        let shapeType=getCurrentShapeType();
+        if(shapeType){
+            if(!unlockedShapes.has(shapeType)){
+                unlockedShapes.add(shapeType);
+                addShapeToGallery(shapeType);
+                playBeep('success');
+                showToast(`🎉 解锁 ${shapeType} !`,false);
+                if(unlockedShapes.size===5) unlockLevel(2);
+                scheduleClearGrid();
+            } else {
+                showToast(`✅ 你又拼出了${shapeType}，5秒后自动清空`,false);
+                scheduleClearGrid();
+            }
+        } else if(filledCount===4) showToast('❌ 不构成标准四连方',true);
+    }
+    
+    document.getElementById('l1ResetBtn').addEventListener('click',()=>{ if(clearGridTimeout) clearTimeout(clearGridTimeout); clearGridL1(); showToast('已清空网格',false); });
+    document.getElementById('checkL1Btn').addEventListener('click',()=>{ let cnt=l1Cells.filter(v=>v).length; if(cnt!==4) showToast(`当前有${cnt}个方块，需要恰好4个`,true); else evaluateCurrentShape(); });
+    renderL1Grid(); rebuildGallery();
+    
+    // ----------------- 第二关 (保留完整，密铺成功烟花+清空) -----------------
+    let level2Grid=[], placedTetros=[], currentSelectedShape=null, currentShapeSourceKey=null;
+    let level2Rows=4, level2Cols=5;
+    let canvas2=document.getElementById('level2Canvas'), ctx2=canvas2.getContext('2d');
+    const allTetrominos={ I:[[0,0],[1,0],[2,0],[3,0]], O:[[0,0],[1,0],[0,1],[1,1]], L:[[0,0],[1,0],[2,0],[2,1]], T:[[0,1],[1,0],[1,1],[2,1]], Z:[[0,1],[1,0],[1,1],[2,0]] };
+    let shapeKeys2=['I','O','L','T','Z'];
+    
+    function drawShapeCentered(canvas, shape, color) { const ctx=canvas.getContext('2d'), size=canvas.width; ctx.clearRect(0,0,size,size); if(!shape||shape.length===0) return; let rows=shape.map(p=>p[0]), cols=shape.map(p=>p[1]); let minR=Math.min(...rows), minC=Math.min(...cols), maxR=Math.max(...rows), maxC=Math.max(...cols); let shapeW=maxC-minC+1, shapeH=maxR-minR+1; let cellW=Math.min((size*0.7)/Math.max(shapeW,shapeH), size/4), cellH=cellW; let startX=(size-shapeW*cellW)/2, startY=(size-shapeH*cellH)/2; shape.forEach(([r,c])=>{ ctx.fillStyle=color; ctx.fillRect(startX+(c-minC)*cellW, startY+(r-minR)*cellH, cellW-1, cellH-1); }); }
+    function refreshAllPreviews() { document.querySelectorAll('.tetro-piece').forEach(piece=>{ let key=piece.dataset.shapeKey, isSel=piece.classList.contains('selected'), canvas=piece.querySelector('canvas'); drawShapeCentered(canvas, isSel&&currentSelectedShape?currentSelectedShape:allTetrominos[key], shapeColors[key]); }); }
+    function initLevel2Grid(){ level2Grid=Array(level2Rows).fill().map(()=>Array(level2Cols).fill(false)); placedTetros=[]; drawLevel2(); }
+    function drawLevel2(){ let cellW=canvas2.width/level2Cols, cellH=canvas2.height/level2Rows; ctx2.clearRect(0,0,canvas2.width,canvas2.height); for(let r=0;r<level2Rows;r++) for(let c=0;c<level2Cols;c++){ ctx2.fillStyle=level2Grid[r][c]?'#4c9f70':'#fae6b3'; ctx2.fillRect(c*cellW, r*cellH, cellW-1, cellH-1); ctx2.strokeStyle='#bc9a6c'; ctx2.strokeRect(c*cellW, r*cellH, cellW, cellH); } }
+    function rotateShape(shape){ if(!shape) return []; let maxC=Math.max(...shape.map(p=>p[1])); return shape.map(p=>[p[1], maxC-p[0]]); }
+    function flipShape(shape){ if(!shape) return []; let maxC=Math.max(...shape.map(p=>p[1])); return shape.map(p=>[p[0], maxC-p[1]]); }
+    function canPlace(shape,r,c){ for(let [dr,dc] of shape){ let nr=r+dr, nc=c+dc; if(nr<0||nr>=level2Rows||nc<0||nc>=level2Cols||level2Grid[nr][nc]) return false; } return true; }
+    function placeShape(shape,r,c){ if(!canPlace(shape,r,c)) return false; for(let [dr,dc] of shape) level2Grid[r+dr][c+dc]=true; placedTetros.push({shape:shape.map(p=>[...p]), row:r, col:c}); drawLevel2(); return true; }
+    function deleteLast(){ if(placedTetros.length===0) return false; let last=placedTetros.pop(); for(let [dr,dc] of last.shape) level2Grid[last.row+dr][last.col+dc]=false; drawLevel2(); return true; }
+    function clearAll(){ initLevel2Grid(); document.getElementById('overlapMsg').innerText=''; }
+    let level2AutoClearTimer = null;
+    function onTessellationSuccess() {
+        if(level2AutoClearTimer) return;
+        fireworksEffect();
+        showToast('🎉 完美密铺！3秒后自动清空网格，第三关已解锁！ 🎉', false);
+        unlockLevel(3);
+        level2AutoClearTimer = setTimeout(() => {
+            clearAll();
+            level2AutoClearTimer = null;
+            showToast('网格已清空，继续挑战新布局吧！', false);
+        }, 3000);
+    }
+    function checkFullCover(){
+        let full=true;
+        for(let i=0;i<level2Rows;i++) for(let j=0;j<level2Cols;j++) if(!level2Grid[i][j]) full=false;
+        if(full && level2Rows*level2Cols%4===0){ onTessellationSuccess(); return true; }
+        else { showToast('还没铺满或存在空隙',true); return false; }
+    }
+    function renderTetrominosBar(){ let shelf=document.getElementById('tetroShelf'); shelf.innerHTML=''; shapeKeys2.forEach(key=>{ let originalShape=allTetrominos[key]; let div=document.createElement('div'); div.className='tetro-piece'; div.dataset.shapeKey=key; let canvas=document.createElement('canvas'); canvas.width=80; canvas.height=80; drawShapeCentered(canvas,originalShape,shapeColors[key]); div.appendChild(canvas); let nameSpan=document.createElement('span'); nameSpan.innerText=shapeChineseNames[key]; nameSpan.style.fontSize='0.8rem'; nameSpan.style.marginTop='5px'; nameSpan.style.fontWeight='bold'; div.appendChild(nameSpan); div.draggable=true; div.ondragstart=(e)=>{ if(!currentSelectedShape){ e.preventDefault(); return false; } e.dataTransfer.setData('text/plain',key); e.dataTransfer.effectAllowed='copy'; playBeep('click'); }; div.onclick=(e)=>{ e.stopPropagation(); currentSelectedShape=originalShape.map(p=>[...p]); currentShapeSourceKey=key; document.querySelectorAll('.tetro-piece').forEach(p=>p.classList.remove('selected')); div.classList.add('selected'); refreshAllPreviews(); showToast(`已选中 ${shapeChineseNames[key]}，可旋转/翻转后拖拽`,false); }; shelf.appendChild(div); }); if(shelf.firstChild){ shelf.firstChild.classList.add('selected'); currentSelectedShape=allTetrominos.I.map(p=>[...p]); currentShapeSourceKey='I'; refreshAllPreviews(); } }
+    document.getElementById('rotateBtn')?.addEventListener('click',()=>{ if(currentSelectedShape){ currentSelectedShape=rotateShape(currentSelectedShape); refreshAllPreviews(); playBeep('click'); showToast('已顺时针旋转90°',false); } else showToast('请先选中一个四连方',true); });
+    document.getElementById('flipBtn')?.addEventListener('click',()=>{ if(currentSelectedShape){ currentSelectedShape=flipShape(currentSelectedShape); refreshAllPreviews(); playBeep('click'); showToast('已左右翻转',false); } else showToast('请先选中一个四连方',true); });
+    document.getElementById('deleteLastBtn')?.addEventListener('click',()=>{ if(deleteLast()) playBeep('click'); else showToast('无图形可删除',true); });
+    document.getElementById('clearAllBtn')?.addEventListener('click',()=>{ if(level2AutoClearTimer) clearTimeout(level2AutoClearTimer); level2AutoClearTimer=null; clearAll(); playBeep('click'); });
+    document.getElementById('checkFullBtn')?.addEventListener('click',()=>checkFullCover());
+    canvas2.addEventListener('dragover',e=>e.preventDefault());
+    canvas2.addEventListener('drop',e=>{ e.preventDefault(); let rect=canvas2.getBoundingClientRect(), scaleX=canvas2.width/rect.width, scaleY=canvas2.height/rect.height, mouseX=(e.clientX-rect.left)*scaleX, mouseY=(e.clientY-rect.top)*scaleY, cellW=canvas2.width/level2Cols, cellH=canvas2.height/level2Rows, col=Math.floor(mouseX/cellW), row=Math.floor(mouseY/cellH); if(currentSelectedShape && placeShape(currentSelectedShape,row,col)) playBeep('click'); else showToast('位置无效或重叠',true); });
+    function resizeLevel2Grid(){ if(level2AutoClearTimer) clearTimeout(level2AutoClearTimer); level2AutoClearTimer=null; level2Rows=parseInt(document.getElementById('gridHeight').value); level2Cols=parseInt(document.getElementById('gridWidth').value); initLevel2Grid(); drawLevel2(); }
+    document.getElementById('setGridSizeBtn')?.addEventListener('click',resizeLevel2Grid);
+    document.getElementById('randomGridBtn')?.addEventListener('click',()=>{ if(level2AutoClearTimer) clearTimeout(level2AutoClearTimer); level2AutoClearTimer=null; let total=0; do{ level2Cols=Math.floor(Math.random()*7)+3; level2Rows=Math.floor(Math.random()*6)+2; total=level2Cols*level2Rows; }while(total%4!==0); document.getElementById('gridWidth').value=level2Cols; document.getElementById('gridHeight').value=level2Rows; resizeLevel2Grid(); showToast(`随机网格 ${level2Cols}x${level2Rows}`,false); });
+    initLevel2Grid(); drawLevel2(); renderTetrominosBar();
+    
+    // ----------------- 第三关 双人独立操作（增加删除上一个功能） -----------------
+    class PlayerData {
+        constructor(side, colorCode) {
+            this.side = side;
+            this.grid = Array(5).fill().map(()=>Array(4).fill(false));
+            this.currentShape = allTetrominos.I.map(p=>[...p]);
+            this.selectedKey = 'I';
+            this.color = colorCode;
+            this.history = []; // 存储放置记录 {shape, row, col}
+        }
+    }
+    const leftPlayer = new PlayerData('left', '#4b8bb4');
+    const rightPlayer = new PlayerData('right', '#d96c6c');
+    let leftWin = false, rightWin = false;
+    
+    function drawPlayerGrid(player) {
+        const canvasId = player.side === 'left' ? 'leftGridCanvas' : 'rightGridCanvas';
+        const canvas = document.getElementById(canvasId);
+        const ctx = canvas.getContext('2d');
+        const cellW = canvas.width / 4, cellH = canvas.height / 5;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for(let r=0; r<5; r++) {
+            for(let c=0; c<4; c++) {
+                ctx.fillStyle = player.grid[r][c] ? player.color : '#fae6c3';
+                ctx.fillRect(c*cellW, r*cellH, cellW-1, cellH-1);
+                ctx.strokeStyle = '#b48c5c';
+                ctx.strokeRect(c*cellW, r*cellH, cellW, cellH);
+            }
+        }
+    }
+    
+    function drawCurrentShapePreview(player) {
+        const canvasId = player.side === 'left' ? 'leftCurrentShapeCanvas' : 'rightCurrentShapeCanvas';
+        const canvas = document.getElementById(canvasId);
+        if(!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const size = canvas.width;
+        ctx.clearRect(0, 0, size, size);
+        if(!player.currentShape) return;
+        const shape = player.currentShape;
+        let rows = shape.map(p=>p[0]), cols = shape.map(p=>p[1]);
+        let minR = Math.min(...rows), minC = Math.min(...cols);
+        let maxR = Math.max(...rows), maxC = Math.max(...cols);
+        let shapeW = maxC - minC + 1, shapeH = maxR - minR + 1;
+        let cellW = (size * 0.7) / Math.max(shapeW, shapeH);
+        cellW = Math.min(cellW, size / 4);
+        let cellH2 = cellW;
+        let startX = (size - shapeW*cellW)/2, startY = (size - shapeH*cellH2)/2;
+        shape.forEach(([r,c]) => {
+            ctx.fillStyle = shapeColors[player.selectedKey];
+            ctx.fillRect(startX + (c-minC)*cellW, startY + (r-minR)*cellH2, cellW-1, cellH2-1);
+        });
+    }
+    
+    function checkWin(player) {
+        let full = true;
+        for(let i=0;i<5;i++) for(let j=0;j<4;j++) if(!player.grid[i][j]) full=false;
+        if(full) {
+            fireworksEffect();
+            const msgDiv = document.getElementById('l3WinMsg');
+            msgDiv.innerHTML = `🎉 ${player.side === 'left' ? '蓝方小将' : '红方小将'} 率先密铺成功！获得胜利 🎉`;
+            if(player.side === 'left') leftWin = true;
+            else rightWin = true;
+            if(leftWin && rightWin) msgDiv.innerHTML = '🎉 双方同时完成！平局！ 🎉';
+            return true;
+        }
+        return false;
+    }
+    
+    // 尝试放置形状，并记录到历史
+    function tryPlace(player, shape, row, col) {
+        // 检测是否可放置
+        for(let [dr,dc] of shape) {
+            let nr = row+dr, nc = col+dc;
+            if(nr<0 || nr>=5 || nc<0 || nc>=4 || player.grid[nr][nc]) return false;
+        }
+        // 放置
+        for(let [dr,dc] of shape) {
+            player.grid[row+dr][col+dc] = true;
+        }
+        // 记录历史
+        player.history.push({ shape: shape.map(p=>[...p]), row: row, col: col });
+        drawPlayerGrid(player);
+        checkWin(player);
+        return true;
+    }
+    
+    // 删除上一个放置的四连方
+    function deleteLastPlacement(player) {
+        if(player.history.length === 0) {
+            showToast('没有可以撤销的步骤', true);
+            return false;
+        }
+        const last = player.history.pop();
+        // 从网格中清除
+        for(let [dr,dc] of last.shape) {
+            player.grid[last.row+dr][last.col+dc] = false;
+        }
+        drawPlayerGrid(player);
+        playBeep('click');
+        showToast('已撤销上一个四连方', false);
+        return true;
+    }
+    
+    function buildSelectorForPlayer(player) {
+        const containerId = player.side === 'left' ? 'leftShapeSelector' : 'rightShapeSelector';
+        const container = document.getElementById(containerId);
+        if(!container) return;
+        container.innerHTML = '';
+        shapeKeys2.forEach(key => {
+            let div = document.createElement('div');
+            div.className = 'mini-piece';
+            if(player.selectedKey === key) div.classList.add('selected-piece');
+            let canvas = document.createElement('canvas');
+            canvas.width = 50;
+            canvas.height = 50;
+            drawShapeCentered(canvas, allTetrominos[key], shapeColors[key]);
+            div.appendChild(canvas);
+            div.onclick = () => {
+                player.currentShape = allTetrominos[key].map(p=>[...p]);
+                player.selectedKey = key;
+                drawCurrentShapePreview(player);
+                container.querySelectorAll('.mini-piece').forEach(el => el.classList.remove('selected-piece'));
+                div.classList.add('selected-piece');
+                playBeep('click');
+            };
+            container.appendChild(div);
+        });
+    }
+    
+    function bindPlayerControls(player) {
+        const rotateBtn = document.querySelector(`.${player.side === 'left' ? 'left-rotate' : 'right-rotate'}`);
+        const flipBtn = document.querySelector(`.${player.side === 'left' ? 'left-flip' : 'right-flip'}`);
+        const deleteBtn = document.querySelector(`.${player.side === 'left' ? 'left-delete-last' : 'right-delete-last'}`);
+        if(rotateBtn) {
+            rotateBtn.addEventListener('click', () => {
+                if((player.side==='left'&&leftWin) || (player.side==='right'&&rightWin)) return;
+                player.currentShape = rotateShape(player.currentShape);
+                drawCurrentShapePreview(player);
+                playBeep('click');
+            });
+        }
+        if(flipBtn) {
+            flipBtn.addEventListener('click', () => {
+                if((player.side==='left'&&leftWin) || (player.side==='right'&&rightWin)) return;
+                player.currentShape = flipShape(player.currentShape);
+                drawCurrentShapePreview(player);
+                playBeep('click');
+            });
+        }
+        if(deleteBtn) {
+            deleteBtn.addEventListener('click', () => {
+                if((player.side==='left'&&leftWin) || (player.side==='right'&&rightWin)) {
+                    showToast('游戏已结束，无法撤销', true);
+                    return;
+                }
+                deleteLastPlacement(player);
+            });
+        }
+    }
+    
+    function bindGridPlacement(player) {
+        const canvasId = player.side === 'left' ? 'leftGridCanvas' : 'rightGridCanvas';
+        const canvas = document.getElementById(canvasId);
+        canvas.addEventListener('click', (e) => {
+            if((player.side==='left'&&leftWin) || (player.side==='right'&&rightWin)) {
+                showToast('游戏已结束，请刷新页面重新开始', true);
+                return;
+            }
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const mouseX = (e.clientX - rect.left) * scaleX;
+            const mouseY = (e.clientY - rect.top) * scaleY;
+            const cellW = canvas.width / 4;
+            const cellH = canvas.height / 5;
+            const col = Math.floor(mouseX / cellW);
+            const row = Math.floor(mouseY / cellH);
+            if(col>=0 && col<4 && row>=0 && row<5) {
+                if(tryPlace(player, player.currentShape, row, col)) {
+                    playBeep('click');
+                } else {
+                    showToast('位置无效或重叠', true);
+                }
+            }
+        });
+    }
+    
+    function initLevel3() {
+        leftWin = false;
+        rightWin = false;
+        leftPlayer.grid = Array(5).fill().map(()=>Array(4).fill(false));
+        rightPlayer.grid = Array(5).fill().map(()=>Array(4).fill(false));
+        leftPlayer.currentShape = allTetrominos.I.map(p=>[...p]);
+        leftPlayer.selectedKey = 'I';
+        leftPlayer.history = [];
+        rightPlayer.currentShape = allTetrominos.I.map(p=>[...p]);
+        rightPlayer.selectedKey = 'I';
+        rightPlayer.history = [];
+        drawPlayerGrid(leftPlayer);
+        drawPlayerGrid(rightPlayer);
+        drawCurrentShapePreview(leftPlayer);
+        drawCurrentShapePreview(rightPlayer);
+        buildSelectorForPlayer(leftPlayer);
+        buildSelectorForPlayer(rightPlayer);
+        bindPlayerControls(leftPlayer);
+        bindPlayerControls(rightPlayer);
+        bindGridPlacement(leftPlayer);
+        bindGridPlacement(rightPlayer);
+        document.getElementById('l3WinMsg').innerHTML = '';
+    }
+    
+    // 关卡切换
+    function switchLevel(level) {
+        document.querySelectorAll('.level-panel').forEach(pan=>pan.classList.remove('active-panel'));
+        document.getElementById(`level${level}Panel`).classList.add('active-panel');
+        if(level===2) { if(!level2Grid.length) initLevel2Grid(); drawLevel2(); renderTetrominosBar(); }
+        if(level===3) initLevel3();
+        if(level===1) rebuildGallery();
+    }
+    document.querySelectorAll('.level-btn').forEach(btn=>btn.addEventListener('click',()=>{ let lvl=parseInt(btn.dataset.level); if(lvl<=unlockedLevel){ currentLevel=lvl; switchLevel(lvl); } else showToast('请先通关前面的关卡',true); }));
+    document.getElementById('soundToggle').addEventListener('click',()=>{ soundEnabled=!soundEnabled; document.getElementById('soundToggle').innerText=soundEnabled?'🔊 音效开':'🔇 音效关'; });
+    switchLevel(1);
+    document.body.addEventListener('click',()=>{ if(audioCtx.state==='suspended') audioCtx.resume(); },{once:true});
+})();
+</script>
+</body>
+</html>
